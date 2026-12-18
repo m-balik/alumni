@@ -1,24 +1,31 @@
 <%- include('partials/head') %>
-<h1>About this project</h1>
-<p>
-  The Alumni Tracking System is the term project of <strong>Web Programming</strong>
-  (Istanbul University, Management Information Systems, Fall 2026). It keeps a register of
-  students and graduates, lets alumni publish job postings, and lets users apply to them.
-</p>
+<div class="container narrow page">
+  <h1>About NexGraduate</h1>
+  <p class="lead muted">NexGraduate is the alumni tracking system of the Management Information Systems department at Istanbul University.</p>
 
-<h2>How it is built</h2>
-<ul>
-  <li><strong>Back end:</strong> Node.js with Express — one process, non-blocking I/O, one language on both sides.</li>
-  <li><strong>Database:</strong> PostgreSQL — real foreign keys, real unique constraints, strict types.</li>
-  <li><strong>ORM:</strong> Sequelize — it writes the SQL, and the SQL stays readable.</li>
-  <li><strong>Views:</strong> EJS — HTML for people, JSON for programs, one model behind both.</li>
-  <li><strong>Everything runs with:</strong> <code>docker compose up</code>.</li>
-</ul>
+  <div class="card">
+    <h2>What it does</h2>
+    <ul>
+      <li>Keeps a directory of members — students and graduates — that only members can see.</li>
+      <li>Lets graduates post the roles their teams are hiring for, and follow every applicant from <em>applied</em> to <em>offer</em>.</li>
+      <li>Publishes department news, written by the admins.</li>
+      <li>Sends the e-mails a real product needs: confirm your address, reset a forgotten password.</li>
+    </ul>
+  </div>
 
-<h2>Weakness of each choice</h2>
-<ul>
-  <li>Node.js: a single thread — one heavy CPU task blocks every other request.</li>
-  <li>PostgreSQL: heavier to set up and to change than a document store; every change needs a migration.</li>
-</ul>
+  <div class="card">
+    <h2>Who can do what</h2>
+    <dl class="facts">
+      <dt>Visitor</dt><dd>reads open roles and news, signs up</dd>
+      <dt>Graduate</dt><dd>edits their own profile, posts roles, applies, reviews the applicants of their own roles</dd>
+      <dt>Admin</dt><dd>everything a graduate can, plus managing members, roles, news and the mail test</dd>
+    </dl>
+  </div>
 
+  <div class="card">
+    <h2>For developers</h2>
+    <p>Every page has a JSON twin under <code>/api</code>, documented in the <a href="/api/swagger">Swagger UI</a>. The service status is at <a href="/api/health">/api/health</a>.</p>
+    <p class="muted small">Course project — Web Programming, Fall 2026.</p>
+  </div>
+</div>
 <%- include('partials/foot') %>

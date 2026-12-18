@@ -1,0 +1,89 @@
+<%- include('partials/head') %>
+<div class="container page">
+  <div class="page-head">
+    <div>
+      <h1>Hello, <%= currentUser.name.split(' ')[0] %></h1>
+      <p>Your roles, your applications, and who applied to you.</p>
+    </div>
+    <div class="actions">
+      <a class="btn btn-secondary" href="/users/<%= currentUser.id %>/edit">Edit profile</a>
+      <a class="btn" href="/users/<%= currentUser.id %>#post-role">Post a role</a>
+    </div>
+  </div>
+
+  <div class="grid grid-3 mb-6">
+    <div class="card"><p class="stat-label">Roles you posted</p><p class="stat-value"><%= myJobs.length %></p></div>
+    <div class="card"><p class="stat-label">Applications you sent</p><p class="stat-value"><%= myApplications.length %></p></div>
+    <div class="card"><p class="stat-label">Applicants to your roles</p><p class="stat-value"><%= incomingCount %></p></div>
+  </div>
+
+  <div class="layout-aside">
+    <div>
+      <section aria-labelledby="h-incoming">
+        <div class="section-head"><h2 id="h-incoming">Applicants to your roles</h2></div>
+        <% if (!myJobs.length) { %>
+          <div class="empty">
+            <h3>You have not posted a role yet</h3>
+            <p>Hiring in your team? Post it — graduates of your own department will see it first.</p>
+            <p><a class="btn" href="/users/<%= currentUser.id %>#post-role">Post a role</a></p>
+          </div>
+        <% } else { %>
+          <% incoming.forEach(({ job, applicants }) => { %>
+            <div class="card">
+              <div class="section-head">
+                <h3><a href="/jobs/<%= job.id %>"><%= job.title %></a> <span class="muted small">· <%= job.company %></span></h3>
+                <span class="badge <%= job.is_open ? 'badge-open' : 'badge-closed' %>"><%= job.is_open ? 'open' : 'closed' %></span>
+              </div>
+              <% if (applicants.length) { %>
+                <ul class="list">
+                  <% applicants.forEach((a) => { %>
+                    <li>
+                      <div class="person">
+                        <span class="avatar" aria-hidden="true"><%= initials(a.applicant && a.applicant.name) %></span>
+                        <div class="list-main">
+                          <a class="list-title" href="/users/<%= a.user_id %>"><%= a.applicant ? a.applicant.name : 'Former member' %></a>
+                          <p class="list-meta">applied <%= formatDate(a.createdAt) %></p>
+                        </div>
+                      </div>
+                      <span class="badge badge-<%= a.status %>"><%= a.status %></span>
+                    </li>
+                  <% }) %>
+                </ul>
+                <p class="small mt-3 mb-0"><a href="/jobs/<%= job.id %>#applicants">Review applicants →</a></p>
+              <% } else { %>
+                <p class="muted small">Nobody has applied yet.</p>
+              <% } %>
+            </div>
+          <% }) %>
+        <% } %>
+      </section>
+    </div>
+
+    <aside aria-labelledby="h-mine">
+      <div class="section-head"><h2 id="h-mine">Your applications</h2></div>
+      <% if (myApplications.length) { %>
+        <ul class="list">
+          <% myApplications.forEach((a) => { %>
+            <li>
+              <div class="list-main">
+                <% if (a.posting) { %>
+                  <a class="list-title" href="/jobs/<%= a.posting.id %>"><%= a.posting.title %></a>
+                  <p class="list-meta"><%= a.posting.company %></p>
+                <% } else { %>
+                  <span class="list-title">A removed posting</span>
+                <% } %>
+              </div>
+              <span class="badge badge-<%= a.status %>"><%= a.status %></span>
+            </li>
+          <% }) %>
+        </ul>
+      <% } else { %>
+        <div class="empty">
+          <h3>No applications yet</h3>
+          <p><a href="/jobs?open=1">Find a role to apply to</a></p>
+        </div>
+      <% } %>
+    </aside>
+  </div>
+</div>
+<%- include('partials/foot') %>

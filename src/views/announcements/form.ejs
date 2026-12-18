@@ -1,20 +1,26 @@
 <%- include('../partials/head') %>
-
-<h1><%= announcement && announcement.id ? 'Edit announcement' : 'New announcement' %></h1>
-<% if (errors) { %><p class="flash error"><%= errors %></p><% } %>
-
-<form class="stack" method="POST"
-      action="<%= announcement && announcement.id ? '/announcements/' + announcement.id + '?_method=PATCH' : '/announcements' %>">
-  <label>Title <input name="title" required value="<%= announcement ? (announcement.title || '') : '' %>"></label>
-  <label>Body <textarea name="body" rows="5" required><%= announcement ? (announcement.body || '') : '' %></textarea></label>
-  <label class="inline">
-    <input type="checkbox" name="isPublished" value="true"
-      <%= !announcement || announcement.is_published ? 'checked' : '' %>> Published
-  </label>
-  <div class="actions">
-    <button class="btn" type="submit">Save</button>
-    <a class="btn ghost" href="/announcements">Cancel</a>
+<% const published = values.isPublished === true || values.isPublished === 'true'; -%>
+<div class="container page">
+  <p class="breadcrumb"><a href="/announcements">← News</a></p>
+  <div class="card form-card">
+    <h1><%= announcement ? 'Edit announcement' : 'New announcement' %></h1>
+    <% if (errors._form) { %><div class="alert alert-error" role="alert"><%= errors._form %></div><% } %>
+    <form class="form" method="post" action="<%= announcement ? '/announcements/' + announcement.id + '?_method=PATCH' : '/announcements' %>" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <%- include('../partials/field', { name: 'title', label: 'Title', value: values.title, error: errors.title, required: true, max: 160 }) %>
+      <%- include('../partials/field', { name: 'body', label: 'Text', value: values.body, error: errors.body, required: true, textarea: true, max: 5000 }) %>
+      <div class="field">
+        <label for="f-isPublished">Visibility</label>
+        <select id="f-isPublished" name="isPublished">
+          <option value="true"<%= published ? ' selected' : '' %>>Published — everyone sees it</option>
+          <option value="false"<%= !published ? ' selected' : '' %>>Draft — only admins see it</option>
+        </select>
+      </div>
+      <div class="actions">
+        <button class="btn btn-lg" type="submit"><%= announcement ? 'Save' : 'Publish' %></button>
+        <a class="btn btn-lg btn-ghost" href="/announcements">Cancel</a>
+      </div>
+    </form>
   </div>
-</form>
-
+</div>
 <%- include('../partials/foot') %>

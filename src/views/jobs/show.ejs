@@ -1,37 +1,109 @@
 <%- include('../partials/head') %>
+<div class="container page">
+  <p class="breadcrumb"><a href="/jobs">← All roles</a></p>
+  <div class="page-head">
+    <div>
+      <p class="muted m-0"><%= job.company %></p>
+      <h1><%= job.title %></h1>
+      <p class="actions">
+        <span class="badge <%= job.is_open ? 'badge-open' : 'badge-closed' %>"><%= job.is_open ? 'open' : 'closed' %></span>
+        <% if (job.location) { %><span class="badge"><%= job.location %></span><% } %>
+        <span class="muted small">posted <%= formatDate(job.createdAt) %></span>
+      </p>
+    </div>
+    <% if (canManage) { %>
+      <div class="actions">
+        <a class="btn btn-secondary" href="/jobs/<%= job.id %>/edit">Edit</a>
+        <form method="post" action="/jobs/<%= job.id %>?_method=DELETE" data-confirm="Delete this posting and all its applications?">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="btn btn-danger" type="submit">Delete</button>
+        </form>
+      </div>
+    <% } %>
+  </div>
 
-<div class="page-head">
-  <h1><%= job.title %></h1>
-  <span class="tag"><%= job.is_open ? 'open' : 'closed' %></span>
+  <div class="layout-aside">
+    <div>
+      <div class="card">
+        <h2>About the role</h2>
+        <% if (job.description) { %><p class="prose"><%= job.description %></p><% } else { %><p class="muted">No description yet — ask the person who posted it.</p><% } %>
+      </div>
+
+      <% if (canReview) { %>
+      <section class="mt-6" id="applicants" aria-labelledby="h-applicants">
+        <div class="section-head"><h2 id="h-applicants">Applicants</h2><span class="muted small"><%= applicants.length %></span></div>
+        <% if (applicants.length) { %>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Person</th><th scope="col">Applied</th><th scope="col">Status</th></tr></thead>
+              <tbody>
+                <% applicants.forEach((a) => { %>
+                  <tr>
+                    <td><a href="/users/<%= a.user_id %>"><%= a.applicant ? a.applicant.name : 'Former member' %></a><% if (a.applicant) { %><br><span class="muted"><%= a.applicant.email %></span><% } %></td>
+                    <td><%= formatDate(a.createdAt) %></td>
+                    <td>
+                      <form method="post" action="/jobs/<%= job.id %>/applications/<%= a.user_id %>?_method=PATCH">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <label class="visually-hidden" for="st-<%= a.user_id %>">Status</label>
+                        <select id="st-<%= a.user_id %>" name="status">
+                          <% statuses.forEach((s) => { %><option value="<%= s %>"<%= a.status === s ? ' selected' : '' %>><%= s %></option><% }) %>
+                        </select>
+                        <button class="btn btn-secondary btn-sm" type="submit">Update</button>
+                      </form>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } else { %>
+          <div class="empty"><p>Nobody has applied yet. Share the link: it is public.</p></div>
+        <% } %>
+      </section>
+      <% } %>
+    </div>
+
+    <aside>
+      <div class="card">
+        <% if (myApplication) { %>
+          <h2>You applied</h2>
+          <p>Status: <span class="badge badge-<%= myApplication.status %>"><%= myApplication.status %></span></p>
+          <form method="post" action="/jobs/<%= job.id %>/applications/<%= currentUser.id %>?_method=DELETE" data-confirm="Withdraw your application?">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="btn btn-secondary btn-block" type="submit">Withdraw application</button>
+          </form>
+        <% } else if (canApply) { %>
+          <h2>Interested?</h2>
+          <p class="muted small">Your profile is shared with <%= job.owner ? job.owner.name : 'the poster' %>.</p>
+          <form method="post" action="/jobs/<%= job.id %>/apply">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="btn btn-lg btn-block" type="submit">Apply now</button>
+          </form>
+        <% } else if (!currentUser) { %>
+          <h2>Interested?</h2>
+          <p class="muted small">Log in to apply. It takes one click.</p>
+          <a class="btn btn-lg btn-block" href="/login?next=/jobs/<%= job.id %>">Log in to apply</a>
+        <% } else if (!job.is_open) { %>
+          <h2>Closed</h2>
+          <p class="muted small">This role no longer takes applications.</p>
+        <% } else if (job.user_id === currentUser.id) { %>
+          <h2>Your posting</h2>
+          <p class="muted small">You see the applicants on this page and on your dashboard.</p>
+        <% } else { %>
+          <h2>Applications</h2>
+          <p class="muted small">Only graduate accounts can apply.</p>
+        <% } %>
+      </div>
+      <% if (job.owner) { %>
+      <div class="card">
+        <h2>Posted by</h2>
+        <div class="person">
+          <span class="avatar" aria-hidden="true"><%= initials(job.owner.name) %></span>
+          <% if (currentUser) { %><a class="list-title" href="/users/<%= job.owner.id %>"><%= job.owner.name %></a><% } else { %><span class="list-title"><%= job.owner.name %></span><% } %>
+        </div>
+      </div>
+      <% } %>
+    </aside>
+  </div>
 </div>
-<%- include('../partials/flash') %>
-
-<ul class="plain meta">
-  <li><strong>Company:</strong> <%= job.company %></li>
-  <li><strong>Location:</strong> <%= job.location || '—' %></li>
-  <li><strong>Posted by:</strong>
-    <% if (job.owner) { %><a href="/users/<%= job.owner.id %>"><%= job.owner.name %></a><% } else { %>—<% } %>
-  </li>
-</ul>
-
-<% if (job.description) { %><p><%= job.description %></p><% } %>
-
-<h2>Applicants <span class="muted">(<%= applicants.length %>)</span></h2>
-<% if (applicants.length) { %>
-  <table>
-    <thead><tr><th>Name</th><th>E-mail</th><th>Status</th></tr></thead>
-    <tbody>
-      <% applicants.forEach(function (a) { %>
-        <tr>
-          <td><a href="/users/<%= a.applicant.id %>"><%= a.applicant.name %></a></td>
-          <td><%= a.applicant.email %></td>
-          <td><span class="tag"><%= a.status %></span></td>
-        </tr>
-      <% }); %>
-    </tbody>
-  </table>
-<% } else { %>
-  <p class="muted">Nobody has applied yet. The applicants cannot live inside this table — they live in <code>applications</code>.</p>
-<% } %>
-
 <%- include('../partials/foot') %>

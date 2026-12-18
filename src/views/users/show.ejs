@@ -1,59 +1,101 @@
 <%- include('../partials/head') %>
+<div class="container page">
+  <p class="breadcrumb"><a href="/users">← Members</a></p>
+  <div class="page-head">
+    <div class="person">
+      <span class="avatar avatar-lg" aria-hidden="true"><%= initials(user.name) %></span>
+      <div>
+        <h1><%= user.name %></h1>
+        <p class="actions">
+          <% if (user.is_alumni) { %><span class="badge badge-alumni">graduate<%= user.graduation_year ? ' · ' + user.graduation_year : '' %></span><% } else { %><span class="badge">student</span><% } %>
+          <% if (user.role === 'admin') { %><span class="badge badge-admin">admin</span><% } %>
+          <% if (canEdit && !user.email_verified_at) { %><span class="badge badge-draft">e-mail not confirmed</span><% } %>
+        </p>
+      </div>
+    </div>
+    <div class="actions">
+      <% if (canEdit) { %><a class="btn btn-secondary" href="/users/<%= user.id %>/edit">Edit profile</a><% } %>
+      <% if (canDelete) { %>
+        <form method="post" action="/users/<%= user.id %>?_method=DELETE" data-confirm="Remove <%= user.name %> from NexGraduate? This cannot be undone.">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="btn btn-danger" type="submit">Remove member</button>
+        </form>
+      <% } %>
+    </div>
+  </div>
 
-<div class="page-head">
-  <h1><%= user.name %></h1>
-  <a class="btn ghost" href="/users/<%= user.id %>/edit">Edit</a>
+  <div class="layout-aside">
+    <div>
+      <section aria-labelledby="h-roles">
+        <div class="section-head"><h2 id="h-roles">Roles posted</h2></div>
+        <% if (jobs.length) { %>
+          <ul class="list">
+            <% jobs.forEach((job) => { %>
+              <li>
+                <div class="list-main">
+                  <a class="list-title" href="/jobs/<%= job.id %>"><%= job.title %></a>
+                  <p class="list-meta"><%= job.company %><%= job.location ? ' · ' + job.location : '' %></p>
+                </div>
+                <span class="badge <%= job.is_open ? 'badge-open' : 'badge-closed' %>"><%= job.is_open ? 'open' : 'closed' %></span>
+              </li>
+            <% }) %>
+          </ul>
+        <% } else { %>
+          <div class="empty"><p><%= canPost ? 'You have' : user.name.split(' ')[0] + ' has' %> not posted a role yet.</p></div>
+        <% } %>
+      </section>
+
+      <% if (canPost) { %>
+      <section class="card mt-6" id="post-role" aria-labelledby="h-post">
+        <h2 id="h-post">Post a role</h2>
+        <p class="muted small">It is published right away and graduates can apply. You can close it later.</p>
+        <% if (jobErrors._form) { %><div class="alert alert-error" role="alert"><%= jobErrors._form %></div><% } %>
+        <form class="form" method="post" action="/users/<%= user.id %>/jobs#post-role" novalidate>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div class="form-row">
+            <%- include('../partials/field', { name: 'title', label: 'Title', value: jobValues.title, error: jobErrors.title, required: true, max: 120, hint: 'Up to 120 characters.' }) %>
+            <%- include('../partials/field', { name: 'company', label: 'Company', value: jobValues.company, error: jobErrors.company, required: true, max: 160 }) %>
+          </div>
+          <%- include('../partials/field', { name: 'location', label: 'City', value: jobValues.location, error: jobErrors.location, optional: true, max: 120, hint: 'Or “Remote”.' }) %>
+          <%- include('../partials/field', { name: 'description', label: 'Description', value: jobValues.description, error: jobErrors.description, optional: true, textarea: true, max: 5000 }) %>
+          <div><button class="btn" type="submit">Publish role</button></div>
+        </form>
+      </section>
+      <% } %>
+    </div>
+
+    <aside>
+      <div class="card">
+        <h2>Profile</h2>
+        <dl class="facts">
+          <dt>E-mail</dt><dd><a href="mailto:<%= user.email %>"><%= user.email %></a></dd>
+          <dt>Department</dt><dd><%= user.department || '—' %></dd>
+          <dt>Graduation</dt><dd><%= user.graduation_year || '—' %></dd>
+          <dt>Member since</dt><dd><%= formatDate(user.createdAt) %></dd>
+        </dl>
+      </div>
+
+      <% if (canSeeApplications) { %>
+      <div class="card">
+        <h2>Applications</h2>
+        <p class="muted small">Only <%= policy.isSelf(currentUser, user.id) ? 'you' : user.name.split(' ')[0] %> and admins see this.</p>
+        <% if (applications.length) { %>
+          <ul class="list">
+            <% applications.forEach((a) => { %>
+              <li>
+                <div class="list-main">
+                  <% if (a.posting) { %><a class="list-title" href="/jobs/<%= a.posting.id %>"><%= a.posting.title %></a><p class="list-meta"><%= a.posting.company %></p><% } else { %><span class="list-title">A removed posting</span><% } %>
+                </div>
+                <span class="badge badge-<%= a.status %>"><%= a.status %></span>
+              </li>
+            <% }) %>
+          </ul>
+        <% } else { %>
+          <p class="muted small">No applications yet.</p>
+        <% } %>
+      </div>
+      <% } %>
+    </aside>
+  </div>
 </div>
-
-<%- include('../partials/flash') %>
-
-<ul class="plain meta">
-  <li><strong>E-mail:</strong> <%= user.email %></li>
-  <li><strong>Department:</strong> <%= user.department || '—' %></li>
-  <li><strong>Alumnus:</strong> <%= user.is_alumni ? 'yes, class of ' + user.graduation_year : 'not yet' %></li>
-</ul>
-
-<h2>Job postings by this user <span class="muted">(<%= jobs.length %>)</span></h2>
-<% if (jobs.length) { %>
-  <table>
-    <thead><tr><th>#</th><th>Title</th><th>Company</th><th>Location</th><th>Open</th></tr></thead>
-    <tbody>
-      <% jobs.forEach(function (j) { %>
-        <tr>
-          <td><%= j.id %></td>
-          <td><a href="/jobs/<%= j.id %>"><%= j.title %></a></td>
-          <td><%= j.company %></td>
-          <td><%= j.location || '—' %></td>
-          <td><%= j.is_open ? 'open' : 'closed' %></td>
-        </tr>
-      <% }); %>
-    </tbody>
-  </table>
-<% } else { %>
-  <p class="muted">No postings yet — a LEFT JOIN still brings the user back, with an empty list.</p>
-<% } %>
-
-<h3>Add a posting</h3>
-<form class="stack narrow" method="POST" action="/users/<%= user.id %>/jobs">
-  <label>Title <input name="title" required></label>
-  <label>Company <input name="company" required></label>
-  <label>Location <input name="location"></label>
-  <label>Description <textarea name="description" rows="3"></textarea></label>
-  <button class="btn" type="submit">Post the job</button>
-</form>
-
-<h2>Applications sent <span class="muted">(<%= applications.length %>)</span></h2>
-<% if (applications.length) { %>
-  <ul class="plain">
-    <% applications.forEach(function (a) { %>
-      <li>
-        <a href="/jobs/<%= a.posting.id %>"><%= a.posting.title %></a>
-        at <%= a.posting.company %> — <span class="tag"><%= a.status %></span>
-      </li>
-    <% }); %>
-  </ul>
-<% } else { %>
-  <p class="muted">No applications yet.</p>
-<% } %>
-
 <%- include('../partials/foot') %>

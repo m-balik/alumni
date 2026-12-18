@@ -1,33 +1,52 @@
 <%- include('../partials/head') %>
+<%
+  const isAlumni = values.isAlumni === true || values.isAlumni === 'true';
+  const action = isNew ? '/users' : `/users/${user.id}?_method=PATCH`;
+-%>
+<div class="container page">
+  <p class="breadcrumb"><a href="<%= isNew ? '/users' : '/users/' + user.id %>">← <%= isNew ? 'Members' : user.name %></a></p>
+  <div class="card form-card">
+    <h1><%= isNew ? 'Add a member' : 'Edit profile' %></h1>
+    <p class="muted"><%= isNew ? 'They get an e-mail to confirm their address and can then log in with the password you set.' : 'Your e-mail is how other members reach you.' %></p>
 
-<h1><%= user && user.id ? 'Edit user' : 'New user' %></h1>
+    <% if (errors._form) { %><div class="alert alert-error" role="alert"><%= errors._form %></div><% } %>
 
-<% if (errors) { %><p class="flash error"><%= errors %></p><% } %>
-
-<form class="stack" method="POST"
-      action="<%= user && user.id ? '/users/' + user.id + '?_method=PATCH' : '/users' %>">
-  <label>Name
-    <input name="name" required value="<%= user ? (user.name || '') : '' %>">
-  </label>
-  <label>E-mail
-    <input name="email" type="email" required value="<%= user ? (user.email || '') : '' %>">
-  </label>
-  <label>Department
-    <input name="department" value="<%= user ? (user.department || '') : '' %>">
-  </label>
-  <label class="inline">
-    <input type="checkbox" name="isAlumni" value="true"
-      <%= user && (user.is_alumni || user.isAlumni === 'true') ? 'checked' : '' %>>
-    Graduated (alumnus)
-  </label>
-  <label>Graduation year
-    <input name="graduationYear" type="number" min="1950" max="2100"
-      value="<%= user ? (user.graduation_year || user.graduationYear || '') : '' %>">
-  </label>
-  <div class="actions">
-    <button class="btn" type="submit">Save</button>
-    <a class="btn ghost" href="/users">Cancel</a>
+    <form class="form" method="post" action="<%= action %>" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <%- include('../partials/field', { name: 'name', label: 'Full name', value: values.name, error: errors.name, required: true, max: 120, autocomplete: 'name' }) %>
+      <%- include('../partials/field', { name: 'email', label: 'E-mail', type: 'email', value: values.email, error: errors.email, required: true, max: 160, autocomplete: 'email' }) %>
+      <% if (isNew) { %>
+        <%- include('../partials/field', { name: 'password', label: 'First password', type: 'password', value: '', error: errors.password, required: true, min: 8, autocomplete: 'new-password', hint: 'At least 8 characters. They can change it with “Forgot password”.' }) %>
+      <% } %>
+      <%- include('../partials/field', { name: 'department', label: 'Department', value: values.department, error: errors.department, optional: true, max: 120 }) %>
+      <div class="form-row">
+        <div class="field">
+          <label for="f-isAlumni">Status</label>
+          <select id="f-isAlumni" name="isAlumni">
+            <option value="false"<%= !isAlumni ? ' selected' : '' %>>Student</option>
+            <option value="true"<%= isAlumni ? ' selected' : '' %>>Graduate</option>
+          </select>
+        </div>
+        <%- include('../partials/field', { name: 'graduationYear', label: 'Graduation year', type: 'number', value: values.graduationYear, error: errors.graduationYear, optional: true }) %>
+      </div>
+      <% if (isNew || locals.canChangeRole) { %>
+        <div class="field<%= errors.role ? ' has-error' : '' %>">
+          <label for="f-role">Role</label>
+          <select id="f-role" name="role">
+            <option value="graduate"<%= values.role !== 'admin' ? ' selected' : '' %>>Graduate — a regular member</option>
+            <option value="admin"<%= values.role === 'admin' ? ' selected' : '' %>>Admin — manages members and news</option>
+          </select>
+          <% if (errors.role) { %><p class="field-error"><%= errors.role %></p><% } %>
+        </div>
+      <% } %>
+      <div class="actions">
+        <button class="btn btn-lg" type="submit"><%= isNew ? 'Add member' : 'Save changes' %></button>
+        <a class="btn btn-lg btn-ghost" href="<%= isNew ? '/users' : '/users/' + user.id %>">Cancel</a>
+      </div>
+    </form>
+    <% if (!isNew && policy.isSelf(currentUser, user.id)) { %>
+      <p class="form-foot mt-5">Want a new password? <a href="/forgot-password">We will e-mail you a link</a>.</p>
+    <% } %>
   </div>
-</form>
-
+</div>
 <%- include('../partials/foot') %>
