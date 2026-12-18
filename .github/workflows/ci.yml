@@ -1,0 +1,78 @@
+# Every push and pull request: run the tests on a real PostgreSQL,
+# then build the Docker image and check that /api/health answers 200.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: alumni
+          POSTGRES_USER: alumni_user
+          POSTGRES_PASSWORD: ci_password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U alumni_user -d alumni"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_NAME: alumni
+      DB_USER: alumni_user
+      DB_PASSWORD: ci_password
+      JWT_SECRET: ci-only-secret-that-is-long-enough-0123456789
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: alumni
+          POSTGRES_USER: alumni_user
+          POSTGRES_PASSWORD: ci_password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U alumni_user -d alumni"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t nexgraduate .
+      - name: start the image like Render does
+        run: |
+          docker run -d --name app --network host \
+            -e PORT=3000 -e NODE_ENV=production \
+            -e DATABASE_URL=postgres://alumni_user:ci_password@localhost:5432/alumni \
+            -e JWT_SECRET=ci-only-secret-that-is-long-enough-0123456789 \
+            -e SEED_DEMO=true nexgraduate
+      - name: wait for /api/health = 200
+        run: |
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/api/health || true)
+            if [ "$code" = "200" ]; then echo "healthy"; curl -s http://localhost:3000/api/health; exit 0; fi
+            sleep 2
+          done
+          docker logs app
+          exit 1

@@ -6,6 +6,7 @@
  *
  * Order matters: applications (child) -> job_postings -> users.
  */
+const bcrypt = require('bcryptjs');
 const {
   userFactory,
   jobPostingFactory,
@@ -13,9 +14,11 @@ const {
   announcementFactory,
 } = require('../factories');
 
+const DEMO_PASSWORD = 'NexGraduate2026!';
+
 /** child first, then the parents; RESTART IDENTITY puts the id counters back to 1 */
 async function emptyEverything(queryInterface) {
-  const tables = ['applications', 'job_postings', 'users', 'announcements'];
+  const tables = ['user_tokens', 'applications', 'job_postings', 'users', 'announcements'];
   for (const table of tables) {
     await queryInterface.sequelize.query(`TRUNCATE TABLE ${table} RESTART IDENTITY CASCADE;`);
   }
@@ -34,7 +37,17 @@ module.exports = {
     ];
     const generatedUsers = Array.from({ length: 9 }, () => userFactory());
 
-    await queryInterface.bulkInsert('users', [...fixedUsers, ...generatedUsers]);
+    // every demo account can log in with DEMO_PASSWORD; each hash has its own salt
+    const everyone = [...fixedUsers, ...generatedUsers];
+    // on a public server DEMO_ADMIN=false: the demo password is in the README, so no demo admin
+    const demoAdmin = process.env.DEMO_ADMIN !== 'false';
+    for (const row of everyone) {
+      row.password_hash = await bcrypt.hash(DEMO_PASSWORD, 10);
+      row.role = demoAdmin && row.email === 'ada@ogr.iu.edu.tr' ? 'admin' : 'graduate';
+      row.email_verified_at = new Date();
+    }
+
+    await queryInterface.bulkInsert('users', everyone);
 
     const [users] = await queryInterface.sequelize.query(
       'SELECT id, is_alumni FROM users ORDER BY id ASC;'
@@ -71,7 +84,7 @@ module.exports = {
 
     /* ---------- announcements ---------- */
     await queryInterface.bulkInsert('announcements', [
-      announcementFactory({ title: 'Welcome to the Alumni Tracking System', body: 'Create your profile, post a job, apply to one.' }),
+      announcementFactory({ title: 'Welcome to NexGraduate', body: 'Build your profile, explore open roles, and connect with fellow alumni.' }),
       announcementFactory(),
       announcementFactory(),
     ]);

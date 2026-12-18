@@ -1,0 +1,62 @@
+# Render Blueprint — the free-tier version of docker-compose.yml.
+#   Render dashboard -> New -> Blueprint -> pick this repository -> Apply.
+# Render builds the Dockerfile, creates the PostgreSQL database and wires DATABASE_URL.
+# Keys marked `sync: false` are asked for once in the dashboard (they are secrets, not code).
+services:
+  - type: web
+    name: nexgraduate
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: nexgraduate-db
+          property: connectionString
+      # the internal connection between Render services does not use SSL
+      - key: DB_SSL
+        value: "false"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SEED_DEMO
+        value: "true"
+      - key: DEMO_ADMIN
+        value: "false"
+      # your own admin account, created on the first start
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # outside service 1: Mailtrap sandbox -> your inbox -> SMTP credentials
+      - key: MAIL_HOST
+        value: sandbox.smtp.mailtrap.io
+      - key: MAIL_PORT
+        value: "2525"
+      - key: MAIL_USER
+        sync: false
+      - key: MAIL_PASS
+        sync: false
+      - key: MAIL_FROM
+        value: "NexGraduate <no-reply@nexgraduate.app>"
+      # outside services 2 and 3: optional, leave empty to switch them off
+      - key: TURNSTILE_SITE_KEY
+        sync: false
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+
+databases:
+  - name: nexgraduate-db
+    plan: free
+    region: frankfurt
+    databaseName: alumni
+    user: alumni_user
+    postgresMajorVersion: "16"

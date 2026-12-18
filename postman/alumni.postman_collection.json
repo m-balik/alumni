@@ -1,8 +1,18 @@
 {
   "info": {
-    "name": "alumni",
-    "description": "Alumni Tracking System - every route, one saved request each. Web Programming, Istanbul University MIS, Fall 2026.",
+    "name": "NexGraduate API",
+    "description": "Every route of NexGraduate, one saved request each.\n\n1. Set `baseUrl` (local: http://localhost:3000, live: your Render URL).\n2. Run **01 · Auth → Login as admin** first: the token is saved to `{{token}}` and sent by every request (collection auth = Bearer).\n3. Folder **07 · Invalid requests** is the week 07 exercise: each one must fail with the right code and a reason.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
   },
   "variable": [
     {
@@ -10,8 +20,32 @@
       "value": "http://localhost:3000"
     },
     {
-      "key": "userId",
+      "key": "adminEmail",
+      "value": "ada@ogr.iu.edu.tr"
+    },
+    {
+      "key": "graduateEmail",
+      "value": "can@ogr.iu.edu.tr"
+    },
+    {
+      "key": "password",
+      "value": "NexGraduate2026!"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "graduateToken",
+      "value": ""
+    },
+    {
+      "key": "meId",
       "value": "1"
+    },
+    {
+      "key": "graduateId",
+      "value": "2"
     },
     {
       "key": "jobId",
@@ -24,25 +58,24 @@
   ],
   "item": [
     {
-      "name": "00 · Week 02 — the doors",
+      "name": "00 · Basics (week 02)",
       "item": [
         {
-          "name": "GET /ok",
+          "name": "GET /",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/ok",
+              "raw": "{{baseUrl}}/",
               "host": [
                 "{{baseUrl}}"
               ],
-              "path": [
-                "ok"
-              ]
+              "path": []
             },
-            "description": "The first route of the term. text/plain."
-          },
-          "response": []
+            "auth": {
+              "type": "noauth"
+            }
+          }
         },
         {
           "name": "GET /hello",
@@ -58,31 +91,33 @@
                 "hello"
               ]
             },
-            "description": "Hello, World! — look at the Content-Type."
-          },
-          "response": []
+            "auth": {
+              "type": "noauth"
+            }
+          }
         },
         {
-          "name": "GET /hello/:name",
+          "name": "GET /hello/{name}",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/hello/Emre",
+              "raw": "{{baseUrl}}/hello/Ada",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "hello",
-                "Emre"
+                "Ada"
               ]
             },
-            "description": "A wildcard matches any value in that segment."
-          },
-          "response": []
+            "auth": {
+              "type": "noauth"
+            }
+          }
         },
         {
-          "name": "GET /sum/:a/:b",
+          "name": "GET /sum/{a}/{b}",
           "request": {
             "method": "GET",
             "header": [],
@@ -97,35 +132,30 @@
                 "4"
               ]
             },
-            "description": "Answers 7, not 34: a path segment is text."
-          },
-          "response": []
+            "auth": {
+              "type": "noauth"
+            }
+          }
         },
         {
-          "name": "GET /sum/3/banana",
+          "name": "GET /about",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/sum/3/banana",
+              "raw": "{{baseUrl}}/about",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "sum",
-                "3",
-                "banana"
+                "about"
               ]
             },
-            "description": "Not a number -> 400, the caller's mistake."
-          },
-          "response": []
-        }
-      ]
-    },
-    {
-      "name": "01 · Health",
-      "item": [
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
         {
           "name": "GET /api/health",
           "request": {
@@ -141,17 +171,359 @@
                 "health"
               ]
             },
-            "description": "status, uptime, database."
+            "auth": {
+              "type": "noauth"
+            }
           },
-          "response": []
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "02 · Users (CRUD)",
+      "name": "01 · Auth (week 10–11)",
       "item": [
         {
-          "name": "GET all users",
+          "name": "Login as admin (saves {{token}})",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token', pm.response.json().token);",
+                  "pm.collectionVariables.set('meId', String(pm.response.json().user.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login as graduate (saves {{graduateToken}})",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{graduateEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('graduateToken', pm.response.json().token);",
+                  "pm.collectionVariables.set('graduateId', String(pm.response.json().user.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Who am I",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign up (guest) — sends the verification mail",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Deniz Kaya\",\n  \"email\": \"deniz.{{$timestamp}}@example.com\",\n  \"password\": \"S3cure-pass!\",\n  \"department\": \"MIS\",\n  \"graduationYear\": 2025,\n  \"isAlumni\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify e-mail (token from the mail)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/verify-email",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "verify-email"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"paste-the-token-from-the-mail\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Resend verification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/resend-verification",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "resend-verification"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"deniz@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 202', () => pm.response.to.have.status(202));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Forgot password — sends the reset mail",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/forgot-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "forgot-password"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{graduateEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 202', () => pm.response.to.have.status(202));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reset password (token from the mail)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reset-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reset-password"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"paste-the-token-from-the-mail\",\n  \"password\": \"a-new-password-2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 · Users",
+      "item": [
+        {
+          "name": "List users",
           "request": {
             "method": "GET",
             "header": [],
@@ -164,134 +536,31 @@
                 "api",
                 "users"
               ]
-            },
-            "description": "200 + the whole list."
-          },
-          "response": []
-        },
-        {
-          "name": "POST create user",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/users",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "users"
-              ]
-            },
-            "description": "201 + the created user. The same email twice -> 409.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Elif Kaya\",\n  \"email\": \"elif.kaya@ogr.iu.edu.tr\",\n  \"isAlumni\": true,\n  \"graduationYear\": 2024,\n  \"department\": \"Management Information Systems\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
-          },
-          "response": []
+          }
         },
         {
-          "name": "POST create user (not an alumnus)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/users",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "users"
-              ]
-            },
-            "description": "Being an alumnus is a field, not a separate list.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Mert Aydın\",\n  \"email\": \"mert.aydin@ogr.iu.edu.tr\",\n  \"isAlumni\": false\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "POST create user — missing email (400)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/users",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "users"
-              ]
-            },
-            "description": "The rule lives in the model; the controller turns it into 400.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"No Email\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "GET one user (+ jobs inside)",
+          "name": "Get user",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/users/{{userId}}",
+              "raw": "{{baseUrl}}/api/users/{{graduateId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "users",
-                "{{userId}}"
+                "{{graduateId}}"
               ]
-            },
-            "description": "include / LEFT JOIN: no postings -> \"jobs\": []"
-          },
-          "response": []
+            }
+          }
         },
         {
-          "name": "PUT replace user",
+          "name": "Create user (admin)",
           "request": {
-            "method": "PUT",
+            "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
@@ -299,20 +568,18 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/users/{{userId}}",
+              "raw": "{{baseUrl}}/api/users",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "users",
-                "{{userId}}"
+                "users"
               ]
             },
-            "description": "PUT replaces the whole thing.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Elif Kaya\",\n  \"email\": \"elif.kaya@ogr.iu.edu.tr\",\n  \"isAlumni\": true,\n  \"graduationYear\": 2024\n}",
+              "raw": "{\n  \"name\": \"Selin Acar\",\n  \"email\": \"selin.{{$timestamp}}@example.com\",\n  \"password\": \"S3cure-pass!\",\n  \"role\": \"graduate\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -320,10 +587,20 @@
               }
             }
           },
-          "response": []
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "PATCH update one field",
+          "name": "Patch my profile",
           "request": {
             "method": "PATCH",
             "header": [
@@ -333,17 +610,16 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/users/{{userId}}",
+              "raw": "{{baseUrl}}/api/users/{{meId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "users",
-                "{{userId}}"
+                "{{meId}}"
               ]
             },
-            "description": "PATCH changes only what you send.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"department\": \"Management Information Systems\"\n}",
@@ -353,33 +629,44 @@
                 }
               }
             }
-          },
-          "response": []
+          }
         },
         {
-          "name": "DELETE user",
+          "name": "Replace user (PUT)",
           "request": {
-            "method": "DELETE",
-            "header": [],
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
-              "raw": "{{baseUrl}}/api/users/{{userId}}",
+              "raw": "{{baseUrl}}/api/users/{{graduateId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "users",
-                "{{userId}}"
+                "{{graduateId}}"
               ]
             },
-            "description": "204 with no body. 409 while they still have postings."
-          },
-          "response": []
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Can Demir\",\n  \"email\": \"can@ogr.iu.edu.tr\",\n  \"department\": \"MIS\",\n  \"graduationYear\": 2022,\n  \"isAlumni\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         },
         {
-          "name": "GET unknown user (404)",
+          "name": "Delete user (admin)",
           "request": {
-            "method": "GET",
+            "method": "DELETE",
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/users/999999",
@@ -391,93 +678,46 @@
                 "users",
                 "999999"
               ]
-            },
-            "description": "Nothing is there."
-          },
-          "response": []
+            }
+          }
         }
       ]
     },
     {
-      "name": "03 · Job postings (nested)",
+      "name": "03 · Job postings",
       "item": [
         {
-          "name": "GET all postings",
+          "name": "List open jobs",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/jobs",
+              "raw": "{{baseUrl}}/api/jobs?open=true&q=analyst",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "jobs"
-              ]
-            },
-            "description": ""
-          },
-          "response": []
-        },
-        {
-          "name": "GET postings of one user",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/users/{{userId}}/jobs",
-              "host": [
-                "{{baseUrl}}"
               ],
-              "path": [
-                "api",
-                "users",
-                "{{userId}}",
-                "jobs"
-              ]
-            },
-            "description": "The URL says whose postings these are."
-          },
-          "response": []
-        },
-        {
-          "name": "POST a posting for one user",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/users/{{userId}}/jobs",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "users",
-                "{{userId}}",
-                "jobs"
-              ]
-            },
-            "description": "201. Unknown user -> 404.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"title\": \"Junior Developer\",\n  \"company\": \"Acme\",\n  \"location\": \"İstanbul\",\n  \"description\": \"Backend, Node.js.\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+              "query": [
+                {
+                  "key": "open",
+                  "value": "true"
+                },
+                {
+                  "key": "q",
+                  "value": "analyst"
                 }
-              }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
             }
-          },
-          "response": []
+          }
         },
         {
-          "name": "GET one posting",
+          "name": "Get job",
           "request": {
             "method": "GET",
             "header": [],
@@ -492,12 +732,80 @@
                 "{{jobId}}"
               ]
             },
-            "description": ""
-          },
-          "response": []
+            "auth": {
+              "type": "noauth"
+            }
+          }
         },
         {
-          "name": "PATCH close a posting",
+          "name": "Jobs of a user",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{meId}}/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{meId}}",
+                "jobs"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Post a job as me (saves {{jobId}})",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{meId}}/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{meId}}",
+                "jobs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Junior Data Analyst\",\n  \"company\": \"Arçelik\",\n  \"location\": \"İstanbul\",\n  \"description\": \"SQL, Python and dashboards.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('jobId', String(pm.response.json().id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Close job",
           "request": {
             "method": "PATCH",
             "header": [
@@ -517,7 +825,6 @@
                 "{{jobId}}"
               ]
             },
-            "description": "",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"isOpen\": false\n}",
@@ -527,11 +834,190 @@
                 }
               }
             }
-          },
-          "response": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 · Applications (many-to-many)",
+      "item": [
+        {
+          "name": "Reopen job",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs",
+                "{{jobId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isOpen\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         },
         {
-          "name": "DELETE a posting",
+          "name": "Apply as graduate",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}/applications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs",
+                "{{jobId}}",
+                "applications"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{graduateToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Applicants of job (owner)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}/applications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs",
+                "{{jobId}}",
+                "applications"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Move to interview (owner)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}/applications/{{graduateId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs",
+                "{{jobId}}",
+                "applications",
+                "{{graduateId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"interview\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Applications of a user",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{graduateId}}/applications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{graduateId}}",
+                "applications"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Withdraw",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}/applications/{{graduateId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs",
+                "{{jobId}}",
+                "applications",
+                "{{graduateId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete job (owner)",
           "request": {
             "method": "DELETE",
             "header": [],
@@ -545,149 +1031,19 @@
                 "jobs",
                 "{{jobId}}"
               ]
-            },
-            "description": "Its applications go with it (CASCADE)."
-          },
-          "response": []
-        }
-      ]
-    },
-    {
-      "name": "04 · Applications (many-to-many)",
-      "item": [
-        {
-          "name": "POST apply to a posting",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/jobs/{{jobId}}/applications",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "jobs",
-                "{{jobId}}",
-                "applications"
-              ]
-            },
-            "description": "201 the first time.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"userId\": 2\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
           },
-          "response": []
-        },
-        {
-          "name": "POST apply again (409)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/jobs/{{jobId}}/applications",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "jobs",
-                "{{jobId}}",
-                "applications"
-              ]
-            },
-            "description": "UNIQUE (user_id, job_posting_id): the database refuses.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"userId\": 2\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 204', () => pm.response.to.have.status(204));"
+                ]
               }
             }
-          },
-          "response": []
-        },
-        {
-          "name": "GET applicants of a posting",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/jobs/{{jobId}}/applications",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "jobs",
-                "{{jobId}}",
-                "applications"
-              ]
-            },
-            "description": ""
-          },
-          "response": []
-        },
-        {
-          "name": "GET applications of a user",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/users/{{userId}}/applications",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "users",
-                "{{userId}}",
-                "applications"
-              ]
-            },
-            "description": ""
-          },
-          "response": []
-        },
-        {
-          "name": "DELETE withdraw an application",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/jobs/{{jobId}}/applications/2",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "jobs",
-                "{{jobId}}",
-                "applications",
-                "2"
-              ]
-            },
-            "description": "204."
-          },
-          "response": []
+          ]
         }
       ]
     },
@@ -695,7 +1051,7 @@
       "name": "05 · Announcements",
       "item": [
         {
-          "name": "GET all",
+          "name": "List",
           "request": {
             "method": "GET",
             "header": [],
@@ -709,45 +1065,13 @@
                 "announcements"
               ]
             },
-            "description": ""
-          },
-          "response": []
-        },
-        {
-          "name": "POST create",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/announcements",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "announcements"
-              ]
-            },
-            "description": "",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"title\": \"Alumni meetup\",\n  \"body\": \"Beyazıt campus, 18:00.\",\n  \"isPublished\": true\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+            "auth": {
+              "type": "noauth"
             }
-          },
-          "response": []
+          }
         },
         {
-          "name": "GET one",
+          "name": "Get",
           "request": {
             "method": "GET",
             "header": [],
@@ -762,12 +1086,56 @@
                 "{{announcementId}}"
               ]
             },
-            "description": ""
-          },
-          "response": []
+            "auth": {
+              "type": "noauth"
+            }
+          }
         },
         {
-          "name": "PATCH update",
+          "name": "Create (admin, saves {{announcementId}})",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/announcements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "announcements"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Career day — 12 March\",\n  \"body\": \"Ten companies, one hall.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('announcementId', String(pm.response.json().id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Patch (admin)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -787,21 +1155,19 @@
                 "{{announcementId}}"
               ]
             },
-            "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"isPublished\": false\n}",
+              "raw": "{\n  \"title\": \"Career day — moved to 19 March\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             }
-          },
-          "response": []
+          }
         },
         {
-          "name": "DELETE",
+          "name": "Delete (admin)",
           "request": {
             "method": "DELETE",
             "header": [],
@@ -815,10 +1181,431 @@
                 "announcements",
                 "{{announcementId}}"
               ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 · Admin (week 11)",
+      "item": [
+        {
+          "name": "Send test e-mail (Mailtrap)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/test-email",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "test-email"
+              ]
             },
-            "description": ""
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"{{adminEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
-          "response": []
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 202', () => pm.response.to.have.status(202));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 · Invalid requests (week 07)",
+      "item": [
+        {
+          "name": "title too long → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{meId}}/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{meId}}",
+                "jobs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n  \"company\": \"Acme\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "company missing → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{meId}}/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{meId}}",
+                "jobs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Analyst\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "wrong type → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{meId}}/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{meId}}",
+                "jobs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": 123,\n  \"company\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "broken JSON → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{meId}}/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{meId}}",
+                "jobs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Analyst\", ",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "no token → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "graduate posts as admin → 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{meId}}/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{meId}}",
+                "jobs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Analyst\",\n  \"company\": \"Acme\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{graduateToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "unknown id → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs",
+                "999999"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "unknown route → 404 with reason",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/nope",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "nope"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('has a reason', () => pm.expect(pm.response.json().reason).to.include('/api/nope'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "wrong password → 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"wrong\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

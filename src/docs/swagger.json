@@ -1,285 +1,2256 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Alumni Tracking System API",
+    "title": "NexGraduate API",
     "version": "1.0.0",
-    "description": "Web Programming term project, Istanbul University MIS, Fall 2026. Every endpoint of the system, listed and testable."
+    "description": "NexGraduate — the alumni & career network of Istanbul University MIS.\n\n**How to try a protected endpoint**\n1. `POST /api/login` with `ada@ogr.iu.edu.tr` / `NexGraduate2026!` (demo admin) and copy `token`.\n2. Press **Authorize** at the top right and paste the token.\n3. Every request now sends `Authorization: Bearer <token>`.\n\nError bodies: 400 `{error, fields}`, 401/403/409 `{error}`, 404 `{error, reason}`, 500 `{error: \"internal error\"}`."
   },
-  "servers": [{ "url": "/", "description": "this server" }],
+  "servers": [
+    {
+      "url": "/api",
+      "description": "this server"
+    }
+  ],
   "tags": [
-    { "name": "health" },
-    { "name": "users" },
-    { "name": "jobs" },
-    { "name": "applications" },
-    { "name": "announcements" },
-    { "name": "week 02" }
+    {
+      "name": "health",
+      "description": "is the system up?"
+    },
+    {
+      "name": "auth",
+      "description": "login, current user, e-mail verification, password reset"
+    },
+    {
+      "name": "users",
+      "description": "members (graduates and admins)"
+    },
+    {
+      "name": "jobs",
+      "description": "job postings — a user has many postings"
+    },
+    {
+      "name": "applications",
+      "description": "many-to-many between users and job postings"
+    },
+    {
+      "name": "announcements",
+      "description": "news written by admins"
+    },
+    {
+      "name": "admin",
+      "description": "admin-only tools"
+    }
   ],
   "paths": {
-    "/api/health": {
+    "/health": {
       "get": {
-        "tags": ["health"],
-        "summary": "Is the system up?",
+        "tags": [
+          "health"
+        ],
+        "summary": "Health of the app and its services",
+        "description": "200 while the database answers (status `ok`, or `degraded` if mail is configured but unreachable). 503 when the database is down.",
+        "security": [],
         "responses": {
           "200": {
-            "description": "ok",
+            "description": "up",
             "content": {
               "application/json": {
-                "example": { "status": "ok", "uptime": 12.4, "database": "up", "timestamp": "2026-10-27T09:00:00.000Z" }
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "database down",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
               }
             }
           }
         }
       }
     },
-
-    "/api/users": {
-      "get": {
-        "tags": ["users"],
-        "summary": "Every user",
+    "/login": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Log in — returns a bearer token",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginInput"
+              },
+              "example": {
+                "email": "ada@ogr.iu.edu.tr",
+                "password": "NexGraduate2026!"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "the list",
-            "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/User" } } } }
+            "description": "logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "validation failed — `fields` says which input is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "wrong e-mail or password",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "e-mail not verified yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "too many requests — slow down",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "The logged-in user",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "you",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "no token, a bad token or an expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/verify-email": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Confirm an e-mail address with the token from the mail",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "token"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "verified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "user": {
+                      "$ref": "#/components/schemas/User"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "validation failed — `fields` says which input is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/resend-verification": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Send the verification mail again",
+        "description": "Always answers 202 with the same message, so nobody can find out which e-mails have an account.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "validation failed — `fields` says which input is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "too many requests — slow down",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/forgot-password": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Mail a password-reset link (valid 30 min)",
+        "description": "Always answers 202 with the same message.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "validation failed — `fields` says which input is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "too many requests — slow down",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reset-password": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Set a new password with the token from the mail",
+        "description": "The link works once. Every older session of the account stops working.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "token",
+                  "password"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 72
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "validation failed — `fields` says which input is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "too many requests — slow down",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "List members",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "members",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/User"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "no token, a bad token or an expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
       "post": {
-        "tags": ["users"],
-        "summary": "Create a user",
+        "tags": [
+          "users"
+        ],
+        "summary": "Sign up (guest) or create a member (admin)",
+        "description": "A guest always becomes a `graduate` and must verify the e-mail before logging in. Only an admin may set `role`.",
+        "security": [],
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserInput" } } }
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserCreate"
+              },
+              "example": {
+                "name": "Deniz Kaya",
+                "email": "deniz@example.com",
+                "password": "S3cure-pass",
+                "department": "MIS",
+                "graduationYear": 2024,
+                "isAlumni": true
+              }
+            }
+          }
         },
         "responses": {
-          "201": { "description": "created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } } },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "409": { "$ref": "#/components/responses/Conflict" }
+          "201": {
+            "description": "created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "validation failed — `fields` says which input is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "logged in, but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "conflict (duplicate)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "too many requests — slow down",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
         }
       }
     },
-
-    "/api/users/{id}": {
-      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+    "/users/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "description": "numeric id"
+        }
+      ],
       "get": {
-        "tags": ["users"],
-        "summary": "One user, with their job postings inside (include / LEFT JOIN)",
+        "tags": [
+          "users"
+        ],
+        "summary": "One member",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "responses": {
-          "200": { "description": "the user", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserWithJobs" } } } },
-          "404": { "$ref": "#/components/responses/NotFound" }
+          "200": {
+            "description": "member",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "no token, a bad token or an expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not found — `reason` says what",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          }
         }
       },
       "put": {
-        "tags": ["users"],
-        "summary": "Replace the whole user",
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserInput" } } } },
+        "tags": [
+          "users"
+        ],
+        "summary": "Replace a profile (self or admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserUpdate"
+              }
+            }
+          }
+        },
         "responses": {
-          "200": { "description": "replaced" },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "404": { "$ref": "#/components/responses/NotFound" }
+          "200": {
+            "description": "updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "validation failed — `fields` says which input is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "no token, a bad token or an expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "logged in, but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not found — `reason` says what",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "conflict (duplicate)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
         }
       },
       "patch": {
-        "tags": ["users"],
-        "summary": "Change only the fields you send",
+        "tags": [
+          "users"
+        ],
+        "summary": "Change some fields (self or admin)",
+        "description": "Only an admin may change `role`, and never their own.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "example": { "department": "Management Information Systems" } } }
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserUpdate"
+              },
+              "example": {
+                "department": "Data Science"
+              }
+            }
+          }
         },
         "responses": {
-          "200": { "description": "updated" },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "404": { "$ref": "#/components/responses/NotFound" },
-          "409": { "$ref": "#/components/responses/Conflict" }
+          "200": {
+            "description": "updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "validation failed — `fields` says which input is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "no token, a bad token or an expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "logged in, but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not found — `reason` says what",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "conflict (duplicate)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
         }
       },
       "delete": {
-        "tags": ["users"],
-        "summary": "Remove a user (RESTRICT: 409 while they still have postings)",
+        "tags": [
+          "users"
+        ],
+        "summary": "Remove a member (admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "responses": {
-          "204": { "description": "deleted, no body" },
-          "404": { "$ref": "#/components/responses/NotFound" },
-          "409": { "$ref": "#/components/responses/Conflict" }
+          "204": {
+            "description": "deleted"
+          },
+          "401": {
+            "description": "no token, a bad token or an expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "logged in, but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not found — `reason` says what",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          }
         }
       }
     },
-
-    "/api/users/{id}/jobs": {
-      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+    "/users/{id}/jobs": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "description": "user id"
+        }
+      ],
       "get": {
-        "tags": ["jobs"],
-        "summary": "The job postings of this user (nested route)",
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Postings of one user",
+        "security": [],
         "responses": {
-          "200": { "description": "the list", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/JobPosting" } } } } },
-          "404": { "$ref": "#/components/responses/NotFound" }
+          "200": {
+            "description": "postings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Job"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not found — `reason` says what",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          }
         }
       },
       "post": {
-        "tags": ["jobs"],
-        "summary": "Post a job as this user — the URL says whose posting it is",
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Post a role as this user (self or admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "example": { "title": "Junior Developer", "company": "Acme", "location": "İstanbul" } } }
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobInput"
+              },
+              "example": {
+                "title": "Junior Data Analyst",
+                "company": "Arçelik",
+                "location": "İstanbul",
+                "description": "SQL, Python, dashboards."
+              }
+            }
+          }
         },
         "responses": {
-          "201": { "description": "created" },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "404": { "$ref": "#/components/responses/NotFound" }
+          "201": {
+            "description": "created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "validation failed — `fields` says which input is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "no token, a bad token or an expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "logged in, but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not found — `reason` says what",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          }
         }
       }
     },
-
-    "/api/users/{id}/applications": {
-      "parameters": [{ "$ref": "#/components/parameters/Id" }],
-      "get": {
-        "tags": ["applications"],
-        "summary": "Where this user applied",
-        "responses": {
-          "200": { "description": "the list" },
-          "404": { "$ref": "#/components/responses/NotFound" }
-        }
-      }
-    },
-
-    "/api/jobs": {
-      "get": { "tags": ["jobs"], "summary": "Every job posting", "responses": { "200": { "description": "the list" } } }
-    },
-
-    "/api/jobs/{id}": {
-      "parameters": [{ "$ref": "#/components/parameters/Id" }],
-      "get": { "tags": ["jobs"], "summary": "One posting", "responses": { "200": { "description": "the posting" }, "404": { "$ref": "#/components/responses/NotFound" } } },
-      "patch": {
-        "tags": ["jobs"],
-        "summary": "Change part of a posting",
-        "requestBody": { "required": true, "content": { "application/json": { "example": { "isOpen": false } } } },
-        "responses": { "200": { "description": "updated" }, "404": { "$ref": "#/components/responses/NotFound" } }
-      },
-      "delete": { "tags": ["jobs"], "summary": "Remove a posting (its applications go with it)", "responses": { "204": { "description": "deleted" }, "404": { "$ref": "#/components/responses/NotFound" } } }
-    },
-
-    "/api/jobs/{id}/applications": {
-      "parameters": [{ "$ref": "#/components/parameters/Id" }],
-      "get": { "tags": ["applications"], "summary": "The applicants of this posting", "responses": { "200": { "description": "the list" }, "404": { "$ref": "#/components/responses/NotFound" } } },
-      "post": {
-        "tags": ["applications"],
-        "summary": "Apply to this posting — 409 the second time",
-        "requestBody": { "required": true, "content": { "application/json": { "example": { "userId": 3 } } } },
-        "responses": {
-          "201": { "description": "applied" },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "404": { "$ref": "#/components/responses/NotFound" },
-          "409": { "$ref": "#/components/responses/Conflict" }
-        }
-      }
-    },
-
-    "/api/jobs/{id}/applications/{userId}": {
+    "/users/{id}/applications": {
       "parameters": [
-        { "$ref": "#/components/parameters/Id" },
-        { "name": "userId", "in": "path", "required": true, "schema": { "type": "integer" } }
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "description": "user id"
+        }
       ],
-      "delete": { "tags": ["applications"], "summary": "Withdraw an application", "responses": { "204": { "description": "withdrawn" }, "404": { "$ref": "#/components/responses/NotFound" } } }
-    },
-
-    "/api/announcements": {
-      "get": { "tags": ["announcements"], "summary": "Every announcement", "responses": { "200": { "description": "the list" } } },
-      "post": {
-        "tags": ["announcements"],
-        "summary": "Create an announcement",
-        "requestBody": { "required": true, "content": { "application/json": { "example": { "title": "Alumni meetup", "body": "Beyazıt campus, 18:00" } } } },
-        "responses": { "201": { "description": "created" }, "400": { "$ref": "#/components/responses/BadRequest" } }
-      }
-    },
-
-    "/api/announcements/{id}": {
-      "parameters": [{ "$ref": "#/components/parameters/Id" }],
-      "get": { "tags": ["announcements"], "summary": "One announcement", "responses": { "200": { "description": "ok" }, "404": { "$ref": "#/components/responses/NotFound" } } },
-      "patch": { "tags": ["announcements"], "summary": "Change part of it", "responses": { "200": { "description": "updated" }, "404": { "$ref": "#/components/responses/NotFound" } } },
-      "delete": { "tags": ["announcements"], "summary": "Remove it", "responses": { "204": { "description": "deleted" }, "404": { "$ref": "#/components/responses/NotFound" } } }
-    },
-
-    "/ok": { "get": { "tags": ["week 02"], "summary": "answers ok (text/plain)", "responses": { "200": { "description": "ok" } } } },
-    "/hello": { "get": { "tags": ["week 02"], "summary": "answers Hello, World!", "responses": { "200": { "description": "ok" } } } },
-    "/hello/{name}": {
       "get": {
-        "tags": ["week 02"],
-        "summary": "a wildcard: /hello/Emre answers Hello, Emre!",
-        "parameters": [{ "name": "name", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "ok" } }
-      }
-    },
-    "/sum/{a}/{b}": {
-      "get": {
-        "tags": ["week 02"],
-        "summary": "a path segment is text: /sum/3/4 answers 7, /sum/3/banana answers 400",
-        "parameters": [
-          { "name": "a", "in": "path", "required": true, "schema": { "type": "string" } },
-          { "name": "b", "in": "path", "required": true, "schema": { "type": "string" } }
+        "tags": [
+          "applications"
         ],
-        "responses": { "200": { "description": "the sum" }, "400": { "$ref": "#/components/responses/BadRequest" } }
+        "summary": "Applications of one user (self or admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "applications",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Application"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "no token, a bad token or an expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "logged in, but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not found — `reason` says what",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/jobs": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "All postings, newest first",
+        "security": [],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "search in title, company and city"
+          },
+          {
+            "name": "open",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "true: only open postings"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "postings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Job"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/jobs/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "description": "numeric id"
+        }
+      ],
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "One posting",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "posting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not found — `reason` says what",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Change a posting (owner or admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobInput"
+              },
+              "example": {
+                "isOpen": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "validation failed — `fields` says which input is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "no token, a bad token or an expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "logged in, but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not found — `reason` says what",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Delete a posting (owner or admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "deleted"
+          },
+          "401": {
+            "description": "no token, a bad token or an expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "logged in, but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not found — `reason` says what",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/jobs/{id}/applications": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "description": "job id"
+        }
+      ],
+      "get": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Applicants of a posting (owner or admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "applicants",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Application"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "no token, a bad token or an expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "logged in, but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not found — `reason` says what",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Apply to a posting",
+        "description": "You cannot apply to your own posting, to a closed one, or twice.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Application"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "no token, a bad token or an expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "logged in, but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not found — `reason` says what",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "conflict (duplicate)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/jobs/{id}/applications/{userId}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "description": "job id"
+        },
+        {
+          "name": "userId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "description": "applicant id"
+        }
+      ],
+      "patch": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Move an application to another status (owner or admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "applied",
+                      "interview",
+                      "offer",
+                      "rejected"
+                    ]
+                  }
+                }
+              },
+              "example": {
+                "status": "interview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Application"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "validation failed — `fields` says which input is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "no token, a bad token or an expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "logged in, but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not found — `reason` says what",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Withdraw an application (the applicant or admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "withdrawn"
+          },
+          "401": {
+            "description": "no token, a bad token or an expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "logged in, but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not found — `reason` says what",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/announcements": {
+      "get": {
+        "tags": [
+          "announcements"
+        ],
+        "summary": "Published announcements",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "announcements",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Announcement"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "announcements"
+        ],
+        "summary": "Write an announcement (admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnnouncementInput"
+              },
+              "example": {
+                "title": "Career day — 12 March",
+                "body": "Ten companies, one hall."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Announcement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "validation failed — `fields` says which input is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "no token, a bad token or an expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "logged in, but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/announcements/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "description": "numeric id"
+        }
+      ],
+      "get": {
+        "tags": [
+          "announcements"
+        ],
+        "summary": "One announcement",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "announcement",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Announcement"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not found — `reason` says what",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "announcements"
+        ],
+        "summary": "Change an announcement (admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnnouncementInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Announcement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "validation failed — `fields` says which input is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "no token, a bad token or an expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "logged in, but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not found — `reason` says what",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "announcements"
+        ],
+        "summary": "Delete an announcement (admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "deleted"
+          },
+          "401": {
+            "description": "no token, a bad token or an expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "logged in, but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not found — `reason` says what",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/test-email": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Send a test e-mail through the mail provider (Mailtrap)",
+        "description": "Goes to the admin unless `to` is given.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "format": "email"
+                  }
+                }
+              },
+              "example": {
+                "to": "someone@example.com"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "handed to the provider",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "messageId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "validation failed — `fields` says which input is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "no token, a bad token or an expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "logged in, but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "the provider refused or did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
-
   "components": {
-    "parameters": {
-      "Id": { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" }, "description": "a path parameter" }
-    },
-    "responses": {
-      "BadRequest": { "description": "your mistake — the data is invalid", "content": { "application/json": { "example": { "error": "email is required" } } } },
-      "NotFound": { "description": "nothing is there", "content": { "application/json": { "example": { "error": "User 999 not found" } } } },
-      "Conflict": { "description": "it exists already", "content": { "application/json": { "example": { "error": "A user with this email already exists" } } } }
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "the `token` from POST /api/login"
+      }
     },
     "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "example": {
+          "error": "login required"
+        }
+      },
+      "NotFound": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "example": {
+          "error": "not found",
+          "reason": "no route for GET /api/nope"
+        }
+      },
+      "ValidationError": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "example": {
+          "error": "validation failed",
+          "fields": {
+            "title": "title must be 120 characters or fewer",
+            "company": "company is required"
+          }
+        }
+      },
+      "Message": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded",
+              "down"
+            ]
+          },
+          "checks": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "environment": {
+            "type": "string"
+          },
+          "uptime": {
+            "type": "number"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "example": {
+          "status": "ok",
+          "checks": {
+            "database": "up",
+            "mail": "reachable",
+            "captcha": "off",
+            "telegram": "off"
+          },
+          "environment": "production",
+          "uptime": 12.3,
+          "timestamp": "2026-12-18T10:00:00.000Z"
+        }
+      },
+      "LoginInput": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string"
+          }
+        }
+      },
+      "LoginResult": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "tokenType": {
+            "type": "string",
+            "example": "Bearer"
+          },
+          "expiresIn": {
+            "type": "string",
+            "example": "1h"
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          }
+        }
+      },
+      "EmailInput": {
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          }
+        }
+      },
       "User": {
         "type": "object",
         "properties": {
-          "id": { "type": "integer", "example": 1 },
-          "name": { "type": "string", "example": "Ada Yılmaz" },
-          "email": { "type": "string", "example": "ada@ogr.iu.edu.tr" },
-          "isAlumni": { "type": "boolean", "example": true },
-          "graduationYear": { "type": "integer", "nullable": true, "example": 2019 },
-          "department": { "type": "string", "nullable": true, "example": "Management Information Systems" },
-          "createdAt": { "type": "string", "format": "date-time" }
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "graduate",
+              "admin"
+            ]
+          },
+          "department": {
+            "type": "string",
+            "nullable": true
+          },
+          "graduationYear": {
+            "type": "integer",
+            "nullable": true
+          },
+          "isAlumni": {
+            "type": "boolean"
+          },
+          "emailVerified": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
         }
       },
-      "UserWithJobs": {
-        "allOf": [
-          { "$ref": "#/components/schemas/User" },
-          { "type": "object", "properties": { "jobs": { "type": "array", "items": { "$ref": "#/components/schemas/JobPosting" } } } }
-        ]
-      },
-      "UserInput": {
+      "UserCreate": {
         "type": "object",
-        "required": ["name", "email"],
+        "required": [
+          "name",
+          "email",
+          "password"
+        ],
         "properties": {
-          "name": { "type": "string", "example": "Elif Kaya" },
-          "email": { "type": "string", "example": "elif.kaya@ogr.iu.edu.tr" },
-          "isAlumni": { "type": "boolean", "example": true },
-          "graduationYear": { "type": "integer", "example": 2024 },
-          "department": { "type": "string", "example": "Management Information Systems" }
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 160
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 72
+          },
+          "department": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "graduationYear": {
+            "type": "integer",
+            "minimum": 1950
+          },
+          "isAlumni": {
+            "type": "boolean"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "graduate",
+              "admin"
+            ],
+            "description": "admin only"
+          }
         }
       },
-      "JobPosting": {
+      "UserUpdate": {
         "type": "object",
         "properties": {
-          "id": { "type": "integer", "example": 10 },
-          "userId": { "type": "integer", "example": 1 },
-          "title": { "type": "string", "example": "Backend Intern" },
-          "company": { "type": "string", "example": "Acme" },
-          "location": { "type": "string", "nullable": true, "example": "İstanbul" },
-          "description": { "type": "string", "nullable": true },
-          "isOpen": { "type": "boolean", "example": true },
-          "createdAt": { "type": "string", "format": "date-time" }
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "department": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "graduationYear": {
+            "type": "integer"
+          },
+          "isAlumni": {
+            "type": "boolean"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "graduate",
+              "admin"
+            ],
+            "description": "admin only, never their own"
+          }
+        }
+      },
+      "JobInput": {
+        "type": "object",
+        "required": [
+          "title",
+          "company"
+        ],
+        "description": "ddd.md §6: title required, max 120; company required; city (location) and description optional",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "company": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "city"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "isOpen": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Job": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "company": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "isOpen": {
+            "type": "boolean"
+          },
+          "userId": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "owner": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          }
         }
       },
       "Application": {
         "type": "object",
         "properties": {
-          "id": { "type": "integer" },
-          "userId": { "type": "integer" },
-          "jobPostingId": { "type": "integer" },
-          "status": { "type": "string", "enum": ["applied", "interview", "offer", "rejected"] },
-          "createdAt": { "type": "string", "format": "date-time" }
+          "id": {
+            "type": "integer"
+          },
+          "userId": {
+            "type": "integer"
+          },
+          "jobPostingId": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "applied",
+              "interview",
+              "offer",
+              "rejected"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "posting": {
+            "$ref": "#/components/schemas/Job"
+          },
+          "applicant": {
+            "$ref": "#/components/schemas/User"
+          }
+        }
+      },
+      "AnnouncementInput": {
+        "type": "object",
+        "required": [
+          "title",
+          "body"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 5000
+          }
+        }
+      },
+      "Announcement": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "isPublished": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
         }
       }
     }

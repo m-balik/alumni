@@ -1,5 +1,12 @@
 node_modules
 npm-debug.log
 .git
+.github
 .env
+*.local.env
+logs
 db-data
+test
+docs
+postman
+*.md
