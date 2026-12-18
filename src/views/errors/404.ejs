@@ -1,0 +1,11 @@
+<%- include('../partials/head') %>
+<div class="container narrow error-page">
+  <p class="error-code" aria-hidden="true">404</p>
+  <h1>We could not find that page</h1>
+  <p class="muted">Nothing lives at <code><%= locals.path || '' %></code>. The link may be old, or the posting may have been removed.</p>
+  <div class="actions">
+    <a class="btn" href="/">Go to the homepage</a>
+    <a class="btn btn-secondary" href="/jobs">Browse open roles</a>
+  </div>
+</div>
+<%- include('../partials/foot') %>

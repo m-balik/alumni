@@ -1,0 +1,11 @@
+<%- include('../partials/head') %>
+<div class="container narrow error-page">
+  <p class="error-code" aria-hidden="true"><%= status %></p>
+  <h1><%= status >= 500 ? 'Something broke on our side' : (status === 403 ? 'You cannot do that' : 'We could not accept that request') %></h1>
+  <p class="muted"><%= message %></p>
+  <div class="actions">
+    <a class="btn" href="/">Go to the homepage</a>
+    <% if (locals.currentUser) { %><a class="btn btn-secondary" href="/dashboard">Your dashboard</a><% } %>
+  </div>
+</div>
+<%- include('../partials/foot') %>
