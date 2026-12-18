@@ -1,0 +1,15 @@
+<%#
+  One labelled input with its error under it.
+  include('partials/field', { name, label, type, value, error, hint, required, autocomplete, optional, textarea, max })
+-%>
+<% const id = 'f-' + name; const errId = id + '-error'; const hintId = id + '-hint'; -%>
+<div class="field<%= locals.error ? ' has-error' : '' %>">
+  <label for="<%= id %>"><%= label %><% if (locals.optional) { %> <span class="optional">(optional)</span><% } %></label>
+  <% if (locals.textarea) { %>
+  <textarea id="<%= id %>" name="<%= name %>"<% if (locals.required) { %> required<% } %><% if (locals.max) { %> maxlength="<%= max %>"<% } %><% if (locals.error) { %> aria-invalid="true" aria-describedby="<%= errId %>"<% } else if (locals.hint) { %> aria-describedby="<%= hintId %>"<% } %>><%= locals.value == null ? '' : value %></textarea>
+  <% } else { %>
+  <input id="<%= id %>" name="<%= name %>" type="<%= locals.type || 'text' %>" value="<%= locals.value == null ? '' : value %>"<% if (locals.required) { %> required<% } %><% if (locals.autocomplete) { %> autocomplete="<%= autocomplete %>"<% } %><% if (locals.max) { %> maxlength="<%= max %>"<% } %><% if (locals.min) { %> minlength="<%= min %>"<% } %><% if (locals.error) { %> aria-invalid="true" aria-describedby="<%= errId %>"<% } else if (locals.hint) { %> aria-describedby="<%= hintId %>"<% } %>>
+  <% } %>
+  <% if (locals.hint && !locals.error) { %><p class="hint" id="<%= hintId %>"><%= hint %></p><% } %>
+  <% if (locals.error) { %><p class="field-error" id="<%= errId %>"><%= error %></p><% } %>
+</div>

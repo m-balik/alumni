@@ -1,20 +1,65 @@
+<%#
+  Every page starts here. Error pages can be rendered before the session and
+  CSRF middleware ran, so everything optional is read through `locals`.
+-%>
+<%
+  const me = locals.currentUser || null;
+  const here = locals.path || '';
+  const isAdminUser = Boolean(me && me.role === 'admin');
+  const current = (href) => (href === '/' ? here === '/' : here === href || here.startsWith(href + '/')) ? ' aria-current="page"' : '';
+  const initialsOf = (name) => String(name || '?').trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
+-%>
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><%= title %> · Alumni Tracking System</title>
+  <title><%= locals.title ? title + ' · NexGraduate' : 'NexGraduate' %></title>
+  <meta name="description" content="NexGraduate is the alumni and career network of Istanbul University MIS: find graduates, post roles, apply in one click.">
+  <meta name="theme-color" content="#0F5257">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
 </head>
 <body>
-<header class="topbar">
-  <a class="brand" href="/">Alumni<span>Tracking System</span></a>
-  <nav>
-    <a href="/users">Alumni</a>
-    <a href="/jobs">Jobs</a>
-    <a href="/announcements">Announcements</a>
-    <a href="/api/swagger">API</a>
-    <a href="/about">About</a>
-  </nav>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="/" aria-label="NexGraduate home"><span class="brand-mark" aria-hidden="true">N</span>NexGraduate</a>
+    <nav class="nav" aria-label="Main">
+      <% if (me) { %>
+        <a href="/dashboard"<%- current('/dashboard') %>>Dashboard</a>
+        <a href="/users"<%- current('/users') %>>Members</a>
+      <% } %>
+      <a href="/jobs"<%- current('/jobs') %>>Jobs</a>
+      <a href="/announcements"<%- current('/announcements') %>>News</a>
+      <% if (!me) { %><a href="/about"<%- current('/about') %>>About</a><% } %>
+      <% if (isAdminUser) { %><a href="/admin"<%- current('/admin') %>>Admin</a><% } %>
+    </nav>
+    <div class="nav-account">
+      <% if (me) { %>
+        <a class="who" href="/users/<%= me.id %>" title="Your profile">
+          <span class="avatar avatar-sm" aria-hidden="true"><%= initialsOf(me.name) %></span>
+          <span><%= me.name %></span>
+          <% if (isAdminUser) { %><span class="badge badge-admin">admin</span><% } %>
+        </a>
+        <form method="post" action="/logout">
+          <input type="hidden" name="_csrf" value="<%= locals.csrfToken || '' %>">
+          <button class="btn btn-ghost btn-sm" type="submit">Log out</button>
+        </form>
+      <% } else { %>
+        <a class="btn btn-ghost btn-sm" href="/login">Log in</a>
+        <a class="btn btn-sm" href="/register">Join NexGraduate</a>
+      <% } %>
+    </div>
+  </div>
 </header>
-<main>
+<% if (locals.flash && flash.message) { %>
+<div class="container flash-wrap">
+  <div class="alert alert-<%= flash.type %>" role="<%= flash.type === 'error' ? 'alert' : 'status' %>"><%= flash.message %></div>
+</div>
+<% } %>
+<main id="main">
