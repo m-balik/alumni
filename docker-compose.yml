@@ -1,23 +1,40 @@
+# Local stack: the app, its database, and a fake mail inbox.
+#   docker compose up --build
+#   app      http://localhost:3000
+#   mailpit  http://localhost:8025   (every e-mail the app sends lands here)
 services:
   db:
     image: postgres:16-alpine
     container_name: alumni_db
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${DB_NAME}
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME:-alumni}
+      POSTGRES_USER: ${DB_USER:-alumni_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change_me}
     ports:
-      # host:container -- so DBeaver can look inside (week 05 homework)
+      # host:container, so DBeaver can look inside
       - "${DB_PORT_HOST:-5433}:5432"
     volumes:
       # named volume: survives `docker compose down`, dies with `down -v`
       - db-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-alumni_user} -d ${DB_NAME:-alumni}"]
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # stands in for Mailtrap locally: same protocol (SMTP on 2525), inbox UI on 8025
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: alumni_mail
+    restart: unless-stopped
+    environment:
+      MP_SMTP_BIND_ADDR: 0.0.0.0:2525
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+    ports:
+      - "${MAIL_PORT_HOST:-2525}:2525"
+      - "${MAIL_UI_PORT:-8025}:8025"
 
   app:
     build: .
@@ -26,16 +43,26 @@ services:
     env_file:
       - .env
     environment:
+      # inside the compose network the neighbours are reached by service name
+      NODE_ENV: production
+      PORT: 3000
       DB_HOST: db
       DB_PORT: 5432
+      DB_SSL: "false"
+      MAIL_HOST: mailpit
+      MAIL_PORT: 2525
+      MAIL_USER: local
+      MAIL_PASS: local
+      APP_URL: http://localhost:${APP_PORT:-3000}
+      JWT_SECRET: ${JWT_SECRET:-local-docker-secret-change-me-0123456789}
+      SEED_DEMO: "true"
     ports:
       - "${APP_PORT:-3000}:3000"
     depends_on:
       db:
         condition: service_healthy
-    volumes:
-      - .:/app
-      - /app/node_modules
+      mailpit:
+        condition: service_started
 
 volumes:
   db-data:
