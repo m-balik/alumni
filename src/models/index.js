@@ -7,22 +7,20 @@
  */
 const { Sequelize } = require('sequelize');
 
-const env = process.env.NODE_ENV || 'development';
+const { env } = require('../config/settings'); // loads .env first
 const config = require('../config/config')[env];
 
-const sequelize = new Sequelize(
-  config.database,
-  config.username,
-  config.password,
-  config
-);
+const sequelize = config.url
+  ? new Sequelize(config.url, config)
+  : new Sequelize(config.database, config.username, config.password, config);
 
 const User = require('./user')(sequelize);
 const Announcement = require('./announcement')(sequelize);
 const JobPosting = require('./jobPosting')(sequelize);
 const Application = require('./application')(sequelize);
+const UserToken = require('./userToken')(sequelize);
 
-const db = { sequelize, Sequelize, User, Announcement, JobPosting, Application };
+const db = { sequelize, Sequelize, User, Announcement, JobPosting, Application, UserToken };
 
 /* ---------- relations (week 06) ---------- */
 
@@ -53,5 +51,9 @@ Application.belongsTo(User, { foreignKey: 'user_id', as: 'applicant' });
 Application.belongsTo(JobPosting, { foreignKey: 'job_posting_id', as: 'posting' });
 User.hasMany(Application, { foreignKey: 'user_id', as: 'applications', onDelete: 'CASCADE' });
 JobPosting.hasMany(Application, { foreignKey: 'job_posting_id', as: 'applications', onDelete: 'CASCADE' });
+
+// week 11: single-use verification / reset tokens belong to one user
+User.hasMany(UserToken, { foreignKey: 'user_id', as: 'tokens', onDelete: 'CASCADE' });
+UserToken.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
 
 module.exports = db;

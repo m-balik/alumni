@@ -1,11 +1,12 @@
 const { DataTypes, Model, UniqueConstraintError, ForeignKeyConstraintError } = require('sequelize');
 const { Conflict, NotFound, ValidationFailed, isForeignKeyError, isUniqueError } = require('../middleware/errors');
+const rules = require('../validation/rules');
 
 /**
  * Application — the join table of the many-to-many between users and job postings.
  * One row per (user, posting). UNIQUE (user_id, job_posting_id): nobody applies twice.
  */
-const STATUSES = ['applied', 'interview', 'offer', 'rejected'];
+const { STATUSES } = rules;
 
 module.exports = (sequelize) => {
   class Application extends Model {
@@ -26,40 +27,48 @@ module.exports = (sequelize) => {
       if (!Number.isInteger(id)) return null;
       return Application.findAll({
         where: { user_id: id },
-        include: [{ association: 'posting' }],
-        order: [['id', 'ASC']],
+        include: [{ association: 'posting', include: [{ association: 'owner' }] }],
+        order: [['id', 'DESC']],
       });
     }
 
-    static async apply(jobPostingId, userId, status = 'applied') {
-      if (!Number.isInteger(Number(userId))) {
-        throw new ValidationFailed('userId is required and must be a number');
-      }
-      if (status && !STATUSES.includes(status)) {
-        throw new ValidationFailed(`status must be one of: ${STATUSES.join(', ')}`);
-      }
+    static async findOne_(jobPostingId, userId) {
+      if (!Number.isInteger(Number(jobPostingId)) || !Number.isInteger(Number(userId))) return null;
+      return Application.findOne({
+        where: { job_posting_id: Number(jobPostingId), user_id: Number(userId) },
+      });
+    }
+
+    static async apply(jobPostingId, userId) {
       try {
         return await Application.create({
           job_posting_id: Number(jobPostingId),
           user_id: Number(userId),
-          status: status || 'applied',
+          status: 'applied',
         });
       } catch (err) {
         // the database refuses the second time — the controller answers 409
         if (err instanceof UniqueConstraintError || isUniqueError(err)) {
-          throw new Conflict('This user has already applied to this posting');
+          throw new Conflict('You have already applied to this posting');
         }
         if (err instanceof ForeignKeyConstraintError || isForeignKeyError(err)) {
-          throw new NotFound('No such user or job posting');
+          throw new NotFound('no such user or job posting');
         }
         throw err;
       }
     }
 
+    static async setStatus(jobPostingId, userId, data = {}) {
+      const fields = rules.applicationStatus(data);
+      if (Object.keys(fields).length) throw new ValidationFailed(fields);
+      const row = await Application.findOne_(jobPostingId, userId);
+      if (!row) return null;
+      await row.update({ status: data.status });
+      return row;
+    }
+
     static async withdraw(jobPostingId, userId) {
-      const row = await Application.findOne({
-        where: { job_posting_id: Number(jobPostingId), user_id: Number(userId) },
-      });
+      const row = await Application.findOne_(jobPostingId, userId);
       if (!row) return false;
       await row.destroy();
       return true;
@@ -72,7 +81,7 @@ module.exports = (sequelize) => {
         userId: v.user_id,
         jobPostingId: v.job_posting_id,
         status: v.status,
-        createdAt: v.created_at,
+        createdAt: v.createdAt,
         ...(v.applicant ? { applicant: v.applicant } : {}),
         ...(v.posting ? { posting: v.posting } : {}),
       };

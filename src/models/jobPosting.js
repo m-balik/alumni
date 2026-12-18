@@ -1,15 +1,28 @@
-const { DataTypes, Model, ForeignKeyConstraintError } = require('sequelize');
+const { DataTypes, Model, Op, ForeignKeyConstraintError } = require('sequelize');
 const { ValidationFailed, NotFound, isForeignKeyError } = require('../middleware/errors');
+const rules = require('../validation/rules');
 
 /**
  * JobPosting — one user has many postings, each posting belongs to exactly one user.
  * user_id is a foreign key: the database refuses a posting for a user who does not exist.
+ * Input rules (ddd.md §3.2): title required ≤120, company required, city and description optional.
  */
 module.exports = (sequelize) => {
   class JobPosting extends Model {
-    static async all() {
+    static async all({ q, open } = {}) {
+      const where = {};
+      if (q && String(q).trim()) {
+        const like = `%${String(q).trim()}%`;
+        where[Op.or] = [
+          { title: { [Op.iLike]: like } },
+          { company: { [Op.iLike]: like } },
+          { location: { [Op.iLike]: like } },
+        ];
+      }
+      if (open === true) where.is_open = true;
       return JobPosting.findAll({
-        order: [['id', 'ASC']],
+        where,
+        order: [['id', 'DESC']],
         include: [{ association: 'owner', required: false }],
       });
     }
@@ -26,24 +39,27 @@ module.exports = (sequelize) => {
     static async allForUser(userId) {
       const numericId = Number(userId);
       if (!Number.isInteger(numericId)) return null;
-      return JobPosting.findAll({ where: { user_id: numericId }, order: [['id', 'ASC']] });
+      return JobPosting.findAll({ where: { user_id: numericId }, order: [['id', 'DESC']] });
     }
 
-    static async createForUser(userId, data) {
-      JobPosting.validate_(data);
+    static async createForUser(userId, data = {}) {
+      const fields = rules.jobPosting(data);
+      if (Object.keys(fields).length) throw new ValidationFailed(fields);
       try {
         return await JobPosting.create({ ...JobPosting.pick_(data), user_id: Number(userId) });
       } catch (err) {
         if (err instanceof ForeignKeyConstraintError || isForeignKeyError(err)) {
-          throw new NotFound(`User ${userId} not found`);
+          throw new NotFound(`user ${userId} not found`);
         }
         throw err;
       }
     }
 
-    static async update_(id, data) {
+    static async update_(id, data = {}) {
       const posting = await JobPosting.oneById(id);
       if (!posting) return null;
+      const fields = rules.jobPosting(data, { partial: true });
+      if (Object.keys(fields).length) throw new ValidationFailed(fields);
       await posting.update(JobPosting.pick_(data));
       return posting;
     }
@@ -55,21 +71,14 @@ module.exports = (sequelize) => {
       return true;
     }
 
-    static validate_(data = {}) {
-      const errors = [];
-      if (!data.title || !String(data.title).trim()) errors.push('title is required');
-      if (!data.company || !String(data.company).trim()) errors.push('company is required');
-      if (errors.length) throw new ValidationFailed(errors.join('; '));
-    }
-
     static pick_(data = {}) {
       const out = {};
       if (data.title !== undefined) out.title = String(data.title).trim();
       if (data.company !== undefined) out.company = String(data.company).trim();
-      if (data.location !== undefined) out.location = String(data.location).trim() || null;
-      if (data.description !== undefined) out.description = String(data.description).trim() || null;
+      if (data.location !== undefined) out.location = String(data.location || '').trim() || null;
+      if (data.description !== undefined) out.description = String(data.description || '').trim() || null;
       const open = data.isOpen ?? data.is_open;
-      if (open !== undefined) out.is_open = open === true || open === 'true' || open === 'on';
+      if (open !== undefined) out.is_open = [true, 'true', 'on', '1', 1].includes(open);
       return out;
     }
 
@@ -83,8 +92,8 @@ module.exports = (sequelize) => {
         location: v.location,
         description: v.description,
         isOpen: v.is_open,
-        createdAt: v.created_at,
-        ...(v.owner ? { owner: v.owner } : {}),
+        createdAt: v.createdAt,
+        ...(v.owner ? { owner: { id: v.owner.id, name: v.owner.name } } : {}),
       };
     }
   }

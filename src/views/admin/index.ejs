@@ -1,0 +1,82 @@
+<%- include('../partials/head') %>
+<div class="container page">
+  <div class="page-head">
+    <div>
+      <h1>Admin</h1>
+      <p>People, roles and the outside services NexGraduate depends on.</p>
+    </div>
+    <div class="actions">
+      <a class="btn btn-secondary" href="/announcements/new">Write news</a>
+      <a class="btn" href="/users/new">Add member</a>
+    </div>
+  </div>
+
+  <div class="grid grid-4 mb-6">
+    <div class="card"><p class="stat-label">Members</p><p class="stat-value"><%= stats.total %></p><p class="list-meta"><%= stats.alumni %> graduates · <%= stats.admins %> admins</p></div>
+    <div class="card"><p class="stat-label">Postings</p><p class="stat-value"><%= stats.jobs %></p><p class="list-meta"><%= stats.openJobs %> open</p></div>
+    <div class="card"><p class="stat-label">Applications</p><p class="stat-value"><%= stats.applications %></p></div>
+    <div class="card"><p class="stat-label">Announcements</p><p class="stat-value"><%= stats.announcements %></p></div>
+  </div>
+
+  <div class="layout-aside">
+    <section id="members" aria-labelledby="h-members">
+      <div class="section-head"><h2 id="h-members">Members and roles</h2></div>
+      <form class="search mb-4" method="get" action="/admin#members" role="search">
+        <label class="visually-hidden" for="q">Search members</label>
+        <input id="q" type="search" name="q" value="<%= q %>" placeholder="Name, e-mail or department" maxlength="80">
+        <button class="btn btn-secondary" type="submit">Search</button>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Member</th><th scope="col">E-mail</th><th scope="col">Role</th></tr></thead>
+          <tbody>
+            <% users.forEach((u) => { %>
+              <tr>
+                <td><a href="/users/<%= u.id %>"><%= u.name %></a></td>
+                <td><%= u.email %><% if (!u.email_verified_at) { %> <span class="badge badge-draft">unconfirmed</span><% } %></td>
+                <td>
+                  <% if (policy.canChangeRole(currentUser, u.id)) { %>
+                    <form method="post" action="/admin/users/<%= u.id %>/role?_method=PATCH">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                      <label class="visually-hidden" for="role-<%= u.id %>">Role of <%= u.name %></label>
+                      <select id="role-<%= u.id %>" name="role">
+                        <option value="graduate"<%= u.role === 'graduate' ? ' selected' : '' %>>graduate</option>
+                        <option value="admin"<%= u.role === 'admin' ? ' selected' : '' %>>admin</option>
+                      </select>
+                      <button class="btn btn-secondary btn-sm" type="submit">Save</button>
+                    </form>
+                  <% } else { %>
+                    <span class="badge badge-admin"><%= u.role %></span> <span class="muted">(you)</span>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <aside>
+      <div class="card">
+        <h2>Outside services</h2>
+        <ul class="list">
+          <% services.forEach((s) => { %>
+            <li><span><%= s.name %></span><span class="badge <%= s.ok ? 'badge-ok' : (s.state === 'off' || s.state === 'not configured' ? 'badge-off' : 'badge-fail') %>"><%= s.state %></span></li>
+          <% }) %>
+        </ul>
+        <p class="list-meta mt-3">Machine-readable: <a href="/api/health">/api/health</a></p>
+      </div>
+
+      <div class="card" id="test-mail">
+        <h2>Send a test e-mail</h2>
+        <p class="muted small">Checks the whole chain: controller → mail service → SMTP provider (Mailtrap).</p>
+        <form class="form" method="post" action="/admin/test-email" novalidate>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <%- include('../partials/field', { name: 'to', label: 'Send to', type: 'email', value: testMail.to, error: testMail.error, required: true }) %>
+          <button class="btn" type="submit">Send test e-mail</button>
+        </form>
+      </div>
+    </aside>
+  </div>
+</div>
+<%- include('../partials/foot') %>

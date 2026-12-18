@@ -1,0 +1,25 @@
+<%- include('../partials/head') %>
+<div class="container page">
+  <div class="card form-card">
+    <h1>Welcome back</h1>
+    <p class="muted">Log in to see members, post roles and follow your applications.</p>
+
+    <% if (errors._form) { %>
+      <div class="alert alert-error" role="alert">
+        <%= errors._form %>
+        <% if (unverified) { %> <a href="/resend-verification">Send the confirmation link again</a>.<% } %>
+      </div>
+    <% } %>
+
+    <form class="form" method="post" action="/login" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="next" value="<%= next %>">
+      <%- include('../partials/field', { name: 'email', label: 'E-mail', type: 'email', value: values.email, error: errors.email, required: true, autocomplete: 'email' }) %>
+      <%- include('../partials/field', { name: 'password', label: 'Password', type: 'password', value: '', error: errors.password, required: true, autocomplete: 'current-password' }) %>
+      <p class="small m-0"><a href="/forgot-password">Forgot your password?</a></p>
+      <button class="btn btn-lg btn-block" type="submit">Log in</button>
+    </form>
+    <p class="form-foot mt-5">New here? <a href="/register">Create an account</a></p>
+  </div>
+</div>
+<%- include('../partials/foot') %>

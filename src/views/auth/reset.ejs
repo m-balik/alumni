@@ -1,0 +1,16 @@
+<%- include('../partials/head') %>
+<div class="container page">
+  <div class="card form-card">
+    <h1>Choose a new password</h1>
+    <p class="muted">After saving, every device that was logged in with the old password has to log in again.</p>
+    <% if (errors._form) { %><div class="alert alert-error" role="alert"><%= errors._form %></div><% } %>
+    <form class="form" method="post" action="/reset-password" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="token" value="<%= token %>">
+      <%- include('../partials/field', { name: 'password', label: 'New password', type: 'password', value: '', error: errors.password, required: true, autocomplete: 'new-password', min: 8, hint: 'At least 8 characters.' }) %>
+      <%- include('../partials/field', { name: 'passwordConfirm', label: 'Repeat the new password', type: 'password', value: '', error: errors.passwordConfirm, required: true, autocomplete: 'new-password' }) %>
+      <button class="btn btn-lg btn-block" type="submit">Save new password</button>
+    </form>
+  </div>
+</div>
+<%- include('../partials/foot') %>
